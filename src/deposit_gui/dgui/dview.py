@@ -220,10 +220,11 @@ class DView(AbstractSubview, DMainWindow):
 	
 	def keyPressEvent(self, event):
 		if isinstance(event, QtGui.QKeyEvent):
-			key_combination = QtCore.QKeyCombination(
-					QtCore.Qt.KeyboardModifier(event.modifiers()),
-					QtCore.Qt.Key(event.key())
-			)
+			key_combination = event.keyCombination()
+			if event.modifiers() & QtCore.Qt.KeyboardModifier.ShiftModifier:
+				key_sequence_edit = QtWidgets.QKeySequenceEdit()
+				key_sequence_edit.keyPressEvent(event)
+				key_combination = key_sequence_edit.keySequence()
 			for action in self.findChildren(QtGui.QAction):
 				shortcut = action.shortcut()
 				if action.isEnabled() and not shortcut.isEmpty() and \
