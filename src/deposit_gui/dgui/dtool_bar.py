@@ -89,7 +89,15 @@ class DToolBar(QtCore.QObject):
 						self.on_combo_changed(name, action.currentText())
 					if "editable" in data:
 						action.setEditable(data["editable"])
-					action.adjustSize()
+					option = QtWidgets.QStyleOptionComboBox()
+					action.initStyleOption(option)
+					arrow_width = action.style().subControlRect(
+						QtWidgets.QStyle.ComplexControl.CC_ComboBox,
+						option,
+						QtWidgets.QStyle.SubControl.SC_ComboBoxArrow,
+						action,
+					).width()
+					action.setFixedWidth(action.sizeHint().width() + arrow_width)
 					action.blockSignals(False)
 				if collect:
 					self.actions[name] = collect
