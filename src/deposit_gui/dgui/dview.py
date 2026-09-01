@@ -200,7 +200,9 @@ class DView(AbstractSubview, DMainWindow):
 	def show_item_dialog(self, caption, text, items, editable=False):
 		
 		name, ok = QtWidgets.QInputDialog.getItem(
-			self.get_active_window(), caption, text, items, editable
+			self.get_active_window(), caption, text, items,
+			current = 0,
+			editable = editable
 		)
 		if name and ok:
 			return name
