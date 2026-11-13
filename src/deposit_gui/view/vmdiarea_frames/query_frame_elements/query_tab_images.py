@@ -167,9 +167,8 @@ class ListModel(AbstractDragModel, QtCore.QAbstractListModel):
 		key = item._key
 		if self._icons.get(key, None) is None:
 			path = self._cmodel.get_thumbnail(item.value, self._icon_size)
-			if path is not None:
-				self._icons[key] = QtGui.QIcon(path)
-				self.icon_loaded.emit(self._proxy_model.mapFromSource(item.index))
+			self._icons[key] = self.empty_icon if path is None else QtGui.QIcon(path)
+			self.icon_loaded.emit(self._proxy_model.mapFromSource(item.index))
 		
 	def on_close(self):
 		

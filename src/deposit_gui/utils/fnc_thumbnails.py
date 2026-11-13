@@ -16,9 +16,10 @@ def make_thumbnail(src_path, tgt_path, size, src_format):
 	ta, tm = stat.st_atime, stat.st_mtime
 	
 	if src_format == "svg":
-		svg_to_raster(
+		if not svg_to_raster(
 			src_path, tgt_path, max_side = size, stroke_width = size * 0.004
-		)
+		):
+			return False
 	else:
 		try:
 			icon = Image.open(src_path).convert("RGB")
@@ -29,6 +30,7 @@ def make_thumbnail(src_path, tgt_path, size, src_format):
 		icon.close()
 	
 	os.utime(tgt_path, (ta, tm))
+	return True
 
 
 def get_thumbnail(resource, local_folder, cache, size = 256):
@@ -85,7 +87,8 @@ def get_thumbnail(resource, local_folder, cache, size = 256):
 		os.utime(src_path, (ta, tm_orig))
 	
 	# generate new thumbnail
-	make_thumbnail(src_path, tgt_path, size, src_format)
+	if make_thumbnail(src_path, tgt_path, size, src_format) is False:
+		return None
 	
 	cache[tmb_filename] = tgt_path
 	

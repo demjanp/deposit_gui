@@ -4,7 +4,9 @@ from svgelements import (
 )
 import base64
 import binascii
+import math
 import re
+from xml.etree import ElementTree
 
 _IMAGE_DATA_URI_FORMATS = {
 	"image/jpeg": "JPG",
@@ -90,6 +92,23 @@ def svg_to_raster(path_svg, path_raster,
 	with open(path_svg, "r", encoding="utf-8") as f:
 		src_svg = f.read()
 	
+	renderer = QtSvg.QSvgRenderer()
+	if not renderer.load(QtCore.QXmlStreamReader(src_svg)):
+		raise ValueError("Could not render SVG: %s" % (path_svg))
+	size = renderer.defaultSize()
+	if size.width() <= 0 or size.height() <= 0:
+		size = renderer.viewBoxF().size()
+	if any(not math.isfinite(value) or value <= 0 for value in
+		(size.width(), size.height())):
+		root = ElementTree.fromstring(src_svg)
+		metadata_tags = {"{http://www.w3.org/2000/svg}" + tag for tag in
+			("desc", "title", "metadata")}
+		if size.width() == 0 and size.height() == 0 and all(
+			child.tag in metadata_tags for child in root
+		):
+			return False
+		raise ValueError("SVG has no positive, finite dimensions: %s" % (path_svg))
+
 	collect = {}  # {lap_id: [i, j, coords, transform, x0, y0], ...}
 	
 	for m_img in re.finditer("<image (.*?)/>", src_svg):
@@ -197,11 +216,10 @@ def svg_to_raster(path_svg, path_raster,
 			collect += src_svg[j_last:]
 		src_svg = collect
 	
-	renderer = QtSvg.QSvgRenderer()
-	renderer.load(QtCore.QXmlStreamReader(src_svg))
+	if not renderer.load(QtCore.QXmlStreamReader(src_svg)):
+		raise ValueError("Could not render processed SVG: %s" % (path_svg))
 	
 	res_mul = dpi / 25.4 # to dots/mm
-	size = renderer.defaultSize()
 	
 	if (width is None) and (height is None) and (max_side is None):
 		w = size.width() * scale * res_mul * 50/177
@@ -225,12 +243,16 @@ def svg_to_raster(path_svg, path_raster,
 			w = height * (w / h)
 			h = height
 	
-	image = QtGui.QImage(QtCore.QSize(w, h), QtGui.QImage.Format.Format_RGB32)
+	if any(not math.isfinite(value) or value <= 0 for value in (w, h)):
+		raise ValueError("Raster dimensions must be positive and finite: %s" % (path_svg))
+	image = QtGui.QImage(QtCore.QSize(max(1, int(w)), max(1, int(h))), QtGui.QImage.Format.Format_RGB32)
 	image.setDotsPerMeterX(dpi * 39.37)
 	image.setDotsPerMeterY(dpi * 39.37)
 	image.fill(QtGui.QColor(QtCore.Qt.GlobalColor.white).rgb())
 	painter = QtGui.QPainter(image)
 	renderer.render(painter)
 	painter.end()
-	image.save(path_raster)
+	if not image.save(path_raster):
+		raise OSError("Could not save SVG raster image: %s" % (path_raster))
+	return True
 
