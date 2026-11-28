@@ -8,6 +8,7 @@ from deposit.query.parse import (remove_bracketed_selects, extract_expr_vars)
 
 from PySide6 import (QtWidgets, QtCore, QtGui)
 from collections import defaultdict
+from contextlib import ExitStack
 from natsort import natsorted
 import sys
 
@@ -548,12 +549,13 @@ class DCModel(AbstractSubcontroller):
 	
 	def save(self, *args, **kwargs):
 		
-		QtWidgets.QApplication.setOverrideCursor(QtGui.QCursor(QtCore.Qt.WaitCursor))
-		if self._model.save(*args, **kwargs):
-			QtWidgets.QApplication.restoreOverrideCursor()
+		with ExitStack() as cleanup:
+			QtWidgets.QApplication.setOverrideCursor(QtGui.QCursor(QtCore.Qt.WaitCursor))
+			cleanup.callback(QtWidgets.QApplication.restoreOverrideCursor)
+			saved = self._model.save(*args, **kwargs)
+		if saved:
 			self.update_recent(kwargs)
 			return True
-		QtWidgets.QApplication.restoreOverrideCursor()
 		return False
 	
 	def load(self, *args, **kwargs):
